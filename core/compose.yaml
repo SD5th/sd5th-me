@@ -2,6 +2,7 @@ name: sd5th-me
 
 include:
   - modules/gateway/compose.yaml
+  - modules/snappymail/compose.yaml
   - modules/stub/compose.yaml
 
 networks:

@@ -1,0 +1,5 @@
+@snappymail host mail.sd5th.me
+handle @snappymail {
+	import protected
+	reverse_proxy snappymail:8888
+}

@@ -1,0 +1,13 @@
+services:
+  snappymail:
+    image: djmaze/snappymail:latest
+    container_name: snappymail
+    restart: unless-stopped
+    networks:
+      - sd5th-me
+    environment:
+      UPLOAD_MAX_SIZE: ${SNAPPYMAIL_UPLOAD_MAX_SIZE}
+      MEMORY_LIMIT: ${SNAPPYMAIL_MEMORY_LIMIT}
+      SECURE_COOKIES: ${SNAPPYMAIL_SECURE_COOKIES}
+    volumes:
+      - ${DATA_DIR:?DATA_DIR is required}/snappymail:/var/lib/snappymail

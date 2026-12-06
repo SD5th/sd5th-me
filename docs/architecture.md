@@ -84,3 +84,13 @@ data/<module-name>/          данные модуля, не коммитятс�
 `stub.Caddyfile` — конфиг самого контейнера, в маску `site.Caddyfile` не входит. Файл из `/srv` отдаётся как есть, остальные пути — `index.html`.
 
 `site.Caddyfile` забирает хост `sd5th.me` и проксирует его на `stub:80`.
+
+## SnappyMail
+
+Каталог `modules/snappymail/`, образ `djmaze/snappymail`. Веб-клиент почты на порту 8888 внутри сети, портов хоста нет. Данные (настройки, admin-пароль в `_data_/_default_/admin_password.txt`) лежат в `$DATA_DIR/snappymail` и монтируются в `/var/lib/snappymail`. `DATA_DIR` задаётся в `core/.env` (по умолчанию `../../data`, путь относительно compose-файла модуля).
+
+`site.Caddyfile` забирает хост `mail.sd5th.me` и делает `import protected` перед проксированием на `snappymail:8888`. Сертификат берётся из wildcard `*.sd5th.me`. Клиенту нужны внешние IMAP/SMTP-серверы, почту SnappyMail не хранит.
+
+В `deploy-start` значения пишутся в `.env` с экранированием `$` как `$$`, иначе Compose подставит переменные из хэша.
+
+Настройки `SNAPPYMAIL_UPLOAD_MAX_SIZE`, `SNAPPYMAIL_MEMORY_LIMIT`, `SNAPPYMAIL_SECURE_COOKIES` лежат в `core/.env.example`. Общие секреты сайта в Infisical: `SITE_AUTH_USER`, `SITE_AUTH_PASSWORD_HASH`.
