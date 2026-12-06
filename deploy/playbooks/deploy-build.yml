@@ -1,0 +1,40 @@
+---
+# Сборка образов стека на VPS без запуска (make build в core/). Контейнеры не создаются и не перезапускаются.
+# Compose читает core/.env при разборе файла, поэтому, если его нет, создаётся из .env.example без секретов.
+# Существующий core/.env не трогается. Репозиторий должен быть уже выложен (make deploy-clone). Запуск: make deploy-build
+
+- name: Build sd5th-me images
+  hosts: all
+  vars_files:
+    - vars/deploy.yml
+
+  tasks:
+    - name: Check core directory exists
+      ansible.builtin.stat:
+        path: "{{ app_core_dir }}/Makefile"
+      register: core_makefile
+
+    - name: Fail if repository is not cloned
+      ansible.builtin.assert:
+        that:
+          - core_makefile.stat.exists
+        fail_msg: "Репозиторий не найден в {{ app_dir }}, сначала выполните make deploy-clone"
+
+    - name: Create core/.env from core/.env.example if missing
+      ansible.builtin.copy:
+        src: "{{ app_core_dir }}/.env.example"
+        dest: "{{ app_core_dir }}/.env"
+        remote_src: true
+        force: false
+        mode: "0600"
+
+    - name: Build images with make build
+      ansible.builtin.command: make build
+      args:
+        chdir: "{{ app_core_dir }}"
+      register: build_result
+      changed_when: true
+
+    - name: Print build output
+      ansible.builtin.debug:
+        msg: "{{ build_result.stdout_lines + build_result.stderr_lines }}"

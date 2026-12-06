@@ -4,12 +4,13 @@
 #   infisical run -- ./deploy/run.sh bootstrap
 #   infisical run -- ./deploy/run.sh deploy-clone
 #   infisical run -- ./deploy/run.sh deploy-start
+#   infisical run -- ./deploy/run.sh deploy-build
 set -euo pipefail
 
 cd "$(dirname "$0")"
 
 usage() {
-  echo "usage: $0 <bootstrap|deploy-clone|deploy-start|deploy-stop|deploy-sh> [ansible-playbook args...]" >&2
+  echo "usage: $0 <bootstrap|deploy-clone|deploy-start|deploy-build|deploy-stop|deploy-sh> [ansible-playbook args...]" >&2
   exit 1
 }
 
@@ -17,7 +18,7 @@ usage() {
 playbook="$1"
 shift
 case "$playbook" in
-  bootstrap | deploy-clone | deploy-start | deploy-stop | deploy-sh) ;;
+  bootstrap | deploy-clone | deploy-start | deploy-build | deploy-stop | deploy-sh) ;;
   *) usage ;;
 esac
 
