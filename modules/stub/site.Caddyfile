@@ -1,0 +1,4 @@
+@stub host sd5th.me
+handle @stub {
+	reverse_proxy stub:80
+}

@@ -1,0 +1,11 @@
+services:
+  stub:
+    image: caddy:2
+    container_name: stub
+    restart: unless-stopped
+    networks:
+      - sd5th-me
+    volumes:
+      - ./stub.Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./index.html:/srv/index.html:ro
+      - ./favicon.ico:/srv/favicon.ico:ro

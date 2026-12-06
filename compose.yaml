@@ -1,0 +1,10 @@
+name: sd5th-me
+
+include:
+  - modules/gateway/compose.yaml
+  - modules/stub/compose.yaml
+
+networks:
+  sd5th-me:
+    name: sd5th-me
+    driver: bridge

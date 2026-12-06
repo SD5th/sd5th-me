@@ -1,0 +1,25 @@
+{
+	email {$ACME_EMAIL}
+}
+
+http://sd5th.me, http://*.sd5th.me {
+	redir https://{host}{uri} permanent
+}
+
+https://sd5th.me, https://*.sd5th.me {
+	tls {
+		dns acmedns {
+			username {$ACME_DNS_USERNAME}
+			password {$ACME_DNS_PASSWORD}
+			subdomain {$ACME_DNS_SUBDOMAIN}
+			server_url https://auth.acme-dns.io
+		}
+	}
+
+	import /srv/modules/*/site.Caddyfile
+
+	@unknown not host sd5th.me
+	handle @unknown {
+		redir https://sd5th.me{uri}
+	}
+}

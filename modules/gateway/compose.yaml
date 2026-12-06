@@ -1,0 +1,23 @@
+services:
+  gateway:
+    build: .
+    container_name: gateway
+    restart: unless-stopped
+    networks:
+      - sd5th-me
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      ACME_EMAIL: ${GATEWAY_ACME_EMAIL}
+      ACME_DNS_USERNAME: ${GATEWAY_ACME_DNS_USERNAME}
+      ACME_DNS_PASSWORD: ${GATEWAY_ACME_DNS_PASSWORD}
+      ACME_DNS_SUBDOMAIN: ${GATEWAY_ACME_DNS_SUBDOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../../modules:/srv/modules:ro
+      - ../../data/gateway/data:/data
+      - ../../data/gateway/config:/config
