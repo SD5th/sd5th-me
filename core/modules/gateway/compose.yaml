@@ -16,6 +16,8 @@ services:
       ACME_DNS_USERNAME: ${GATEWAY_ACME_DNS_USERNAME}
       ACME_DNS_PASSWORD: ${GATEWAY_ACME_DNS_PASSWORD}
       ACME_DNS_SUBDOMAIN: ${GATEWAY_ACME_DNS_SUBDOMAIN}
+      SITE_AUTH_USER: ${SITE_AUTH_USER}
+      SITE_AUTH_PASSWORD_HASH: ${SITE_AUTH_PASSWORD_HASH}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ../../modules:/srv/modules:ro

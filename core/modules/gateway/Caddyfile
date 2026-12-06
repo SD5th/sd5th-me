@@ -2,6 +2,12 @@
 	email {$ACME_EMAIL}
 }
 
+(protected) {
+	basic_auth {
+		{$SITE_AUTH_USER} {$SITE_AUTH_PASSWORD_HASH}
+	}
+}
+
 http://sd5th.me, http://*.sd5th.me {
 	redir https://{host}{uri} permanent
 }

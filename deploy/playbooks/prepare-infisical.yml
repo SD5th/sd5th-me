@@ -9,7 +9,7 @@
 
   vars:
     # Переменные со значением CHANGE_ME, их нужно заполнить вручную в Infisical
-    placeholders: ['VPS_HOST', 'ROOT_PASSWORD', 'DEPLOY_REPO_URL', 'GATEWAY_ACME_EMAIL', 'GATEWAY_ACME_DNS_USERNAME', 'GATEWAY_ACME_DNS_PASSWORD', 'GATEWAY_ACME_DNS_SUBDOMAIN', 'ADMIN_SSH_PUBLIC_KEY']
+    placeholders: ['VPS_HOST', 'ROOT_PASSWORD', 'DEPLOY_REPO_URL', 'GATEWAY_ACME_EMAIL', 'GATEWAY_ACME_DNS_USERNAME', 'GATEWAY_ACME_DNS_PASSWORD', 'GATEWAY_ACME_DNS_SUBDOMAIN', 'SITE_AUTH_PASSWORD_HASH', 'ADMIN_SSH_PUBLIC_KEY']
 
   tasks:
     - name: Create missing secrets in Infisical

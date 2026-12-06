@@ -30,7 +30,7 @@
       ansible.builtin.lineinfile:
         path: "{{ app_core_dir }}/.env"
         regexp: "^{{ item.key }}="
-        line: "{{ item.key }}={{ item.value }}"
+        line: "{{ item.key }}={{ item.value | replace('$', '$$') }}"
       loop: "{{ app_secrets | dict2items }}"
       no_log: true
 
