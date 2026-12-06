@@ -21,7 +21,7 @@
       args:
         chdir: "{{ app_core_dir }}"
         executable: /bin/bash
-      environment: "{{ app_env }}"
+      environment: "{{ app_secrets }}"
       register: sh_result
       changed_when: true
 

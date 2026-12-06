@@ -18,8 +18,8 @@ Bootstrap заходит под root по паролю. После него вх
 compose.yaml                 имя проекта, сеть, include модулей
 Makefile                     запуск из корня
 
-.env                         значения, не коммитится
-.env.example                 те же ключи, пустые значения
+core/.env                    значения, не коммитится
+core/.env.example            несекретные значения и FROM_INFISICAL вместо секретов
 
 modules/<module-name>/
   compose.yaml               сервис модуля
@@ -51,7 +51,7 @@ data/<module-name>/          данные модуля, не коммитятс�
 
 ## Переменные
 
-Все значения — в корневом `.env`. В `.env.example` те же ключи, значения пустые.
+Все значения — в `core/.env`. `core/.env.example` — шаблон с несекретными значениями (`PUID`, `PGID`) и `FROM_INFISICAL` вместо секретов. `deploy-start` копирует шаблон в `.env` и подставляет секреты из Infisical (`app_secrets` в `deploy/playbooks/vars/deploy.yml`). Новый секрет добавляется в шаблон, в `app_secrets` и в список `placeholders` в `prepare-infisical.yml`.
 
 Общие ключи: `PUID`, `PGID`.
 

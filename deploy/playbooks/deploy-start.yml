@@ -1,5 +1,5 @@
 ---
-# Запись core/.env из переменных окружения и запуск стека (make up) с выводом статуса.
+# Создание core/.env из core/.env.example, подстановка секретов из переменных окружения и запуск стека (make up) с выводом статуса.
 # Репозиторий должен быть уже выложен (make deploy-clone). Запуск: make deploy-start
 
 - name: Start sd5th-me stack
@@ -19,11 +19,19 @@
           - core_makefile.stat.exists
         fail_msg: "Репозиторий не найден в {{ app_dir }}, сначала выполните make deploy-clone"
 
-    - name: Write core/.env
-      ansible.builtin.template:
-        src: templates/env.j2
+    - name: Create core/.env from core/.env.example
+      ansible.builtin.copy:
+        src: "{{ app_core_dir }}/.env.example"
         dest: "{{ app_core_dir }}/.env"
+        remote_src: true
         mode: "0600"
+
+    - name: Fill secrets in core/.env
+      ansible.builtin.lineinfile:
+        path: "{{ app_core_dir }}/.env"
+        regexp: "^{{ item.key }}="
+        line: "{{ item.key }}={{ item.value }}"
+      loop: "{{ app_secrets | dict2items }}"
       no_log: true
 
     - name: Start stack with make up

@@ -12,7 +12,7 @@ help:
 	@echo "make fill-infisical-keys   сгенерировать ключи ansible-worker и репозитория, перезаписать в Infisical"
 	@echo "make bootstrap             первичная настройка VPS (после prepare-infisical и fill-infisical-keys)"
 	@echo "make deploy-clone          клонировать или обновить репозиторий на VPS (ветка main)"
-	@echo "make deploy-start          записать core/.env и запустить стек (make up)"
+	@echo "make deploy-start          создать core/.env из .env.example с секретами и запустить стек (make up)"
 	@echo "make deploy-stop           остановить стек (make down)"
 	@echo "make deploy-sh CMD=\"...\"   выполнить команду в core/ на VPS с переменными из Infisical"
 
