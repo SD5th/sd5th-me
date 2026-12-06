@@ -4,6 +4,14 @@
 
 У сервисов `restart: unless-stopped`. После перезагрузки хоста контейнеры, которые уже были запущены, поднимаются сами. `make down` удаляет контейнеры и сеть, каталог `data/` остаётся.
 
+## Доступ к VPS
+
+- `admin` — вход по SSH своим ключом (`ADMIN_SSH_PUBLIC_KEY`), sudo по паролю. Переключиться на deploy можно руками: `sudo -iu deploy`.
+- `deploy` — владелец каталога приложения, в группе `docker`. Ключа входа нет, по SSH не заходит.
+- `ansible-worker` — учётка для ansible после bootstrap (`ANSIBLE_WORKER_SSH_PUBLIC_KEY`). Вход по ключу, sudo только от имени `deploy` без пароля. `deploy-*.yml` (общие переменные в `playbooks/vars/deploy.yml`) подключаются под ней и выполняют задачи от `deploy`.
+
+Bootstrap заходит под root по паролю. После него вход под root по паролю отключён.
+
 ## Файлы
 
 ```

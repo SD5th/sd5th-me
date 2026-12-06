@@ -1,0 +1,314 @@
+---
+# Первичная настройка VPS. Вход под root по паролю, дальше — пользователи admin, deploy и ansible-worker.
+# deploy по SSH не входит: на сервер заходит admin и переключается на deploy через sudo.
+# ansible-worker — учётка, под которой ansible ходит в плейбуки после bootstrap.
+# Переменные окружения: VPS_HOST, ROOT_PASSWORD, ADMIN_SSH_PUBLIC_KEY,
+# ANSIBLE_WORKER_SSH_PUBLIC_KEY, DEPLOY_REPO_SSH_PRIVATE_KEY (base64).
+# Ключи создаёт make fill-infisical-keys.
+
+- name: Bootstrap VPS
+  hosts: all
+  vars:
+    ansible_user: root
+    ansible_ssh_pass: "{{ lookup('env', 'ROOT_PASSWORD') }}"
+
+    ssh_port: 22
+    server_hostname: sd5th.me
+    docker_arch: "{{ 'amd64' if ansible_facts['architecture'] == 'x86_64' else 'arm64' }}"
+
+    deploy: deploy
+    deploy_home: /home/deploy
+    deploy_repo_key_path: "{{ deploy_home }}/.ssh/sd5th-me-repo"
+
+    admin: admin
+    admins: admins
+    admin_home: /home/admin
+    admin_password: "123"
+    admin_ssh_public_key: "{{ lookup('env', 'ADMIN_SSH_PUBLIC_KEY') }}"
+
+    ansible_worker: ansible-worker
+    ansible_worker_home: /home/ansible-worker
+    ansible_worker_public_key: "{{ lookup('env', 'ANSIBLE_WORKER_SSH_PUBLIC_KEY') }}"
+
+  tasks:
+    - name: Check OS is Debian 13
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['distribution'] == 'Debian'
+          - ansible_facts['distribution_major_version'] == '13'
+        fail_msg: "Поддерживается только Debian 13, на хосте {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
+
+    - name: Set hostname
+      ansible.builtin.hostname:
+        name: "{{ server_hostname }}"
+
+    - name: Install base packages
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+        name:
+          - ca-certificates
+          - acl
+          - curl
+          - git
+          - locales
+          - make
+          - sudo
+          - ufw
+          - vim
+        state: present
+
+    - name: Enable en_US.UTF-8 locale
+      ansible.builtin.lineinfile:
+        path: /etc/locale.gen
+        regexp: "^#?\\s*en_US.UTF-8 UTF-8"
+        line: "en_US.UTF-8 UTF-8"
+      notify: Generate locales
+
+    - name: Set default system locale
+      ansible.builtin.lineinfile:
+        path: /etc/default/locale
+        regexp: "^LANG="
+        line: "LANG=en_US.UTF-8"
+        create: true
+
+    - name: Purge provider leftovers
+      ansible.builtin.apt:
+        name:
+          - locales-all
+          - mc
+          - mc-data
+          - tasksel
+          - tasksel-data
+          - screen
+          - ispell
+          - apt-file
+          - command-not-found
+          - bind9-dnsutils
+          - bind9-host
+          - net-tools
+          - virt-what
+          - tuned
+          - nano
+        state: absent
+        purge: true
+        autoremove: true
+      notify: Generate locales
+
+    - name: Create apt keyrings directory
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Add Docker apt signing key
+      ansible.builtin.get_url:
+        url: "https://download.docker.com/linux/{{ ansible_facts['distribution'] | lower }}/gpg"
+        dest: /etc/apt/keyrings/docker.asc
+        mode: "0644"
+
+    - name: Add Docker apt repository
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/docker.sources
+        mode: "0644"
+        content: |
+          Types: deb
+          URIs: https://download.docker.com/linux/{{ ansible_facts['distribution'] | lower }}
+          Suites: {{ ansible_facts['distribution_release'] }}
+          Components: stable
+          Architectures: {{ docker_arch }}
+          Signed-By: /etc/apt/keyrings/docker.asc
+
+    - name: Install Docker Engine and Compose plugin
+      ansible.builtin.apt:
+        update_cache: true
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        state: present
+
+    - name: Enable and start Docker
+      ansible.builtin.systemd:
+        name: docker
+        enabled: true
+        state: started
+
+    - name: Create deploy user
+      ansible.builtin.user:
+        name: "{{ deploy }}"
+        shell: /bin/bash
+        create_home: true
+        groups: docker
+        append: true
+
+    - name: Ensure deploy .ssh directory
+      ansible.builtin.file:
+        path: "{{ deploy_home }}/.ssh"
+        state: directory
+        owner: "{{ deploy }}"
+        group: "{{ deploy }}"
+        mode: "0700"
+
+    - name: Install git deploy key for the repository
+      ansible.builtin.copy:
+        content: "{{ lookup('env', 'DEPLOY_REPO_SSH_PRIVATE_KEY') | b64decode | trim }}\n"
+        dest: "{{ deploy_repo_key_path }}"
+        owner: "{{ deploy }}"
+        group: "{{ deploy }}"
+        mode: "0600"
+      no_log: true
+
+    - name: Create admins group
+      ansible.builtin.group:
+        name: "{{ admins }}"
+        state: present
+
+    - name: Create admin user
+      ansible.builtin.user:
+        name: "{{ admin }}"
+        group: "{{ admins }}"
+        shell: /bin/bash
+        create_home: true
+        password: "{{ admin_password | password_hash('sha512') }}"
+        update_password: on_create
+
+    - name: Grant sudo to admins group
+      ansible.builtin.copy:
+        content: "%{{ admins }} ALL=(ALL:ALL) ALL\n"
+        dest: /etc/sudoers.d/admins
+        owner: root
+        group: root
+        mode: "0440"
+        validate: /usr/sbin/visudo -cf %s
+
+    - name: Validate admin SSH public key
+      ansible.builtin.assert:
+        that:
+          - admin_ssh_public_key is match('^(ssh-|ecdsa-|sk-)\\S+ \\S+')
+        fail_msg: "Укажите публичный SSH-ключ в формате 'ssh-ed25519 AAAA...'"
+
+    - name: Ensure admin .ssh directory
+      ansible.builtin.file:
+        path: "{{ admin_home }}/.ssh"
+        state: directory
+        owner: "{{ admin }}"
+        group: "{{ admins }}"
+        mode: "0700"
+
+    - name: Authorize admin SSH public key
+      ansible.builtin.copy:
+        content: "{{ admin_ssh_public_key | trim }}\n"
+        dest: "{{ admin_home }}/.ssh/authorized_keys"
+        owner: "{{ admin }}"
+        group: "{{ admins }}"
+        mode: "0600"
+
+    - name: Create ansible-worker user
+      ansible.builtin.user:
+        name: "{{ ansible_worker }}"
+        shell: /bin/bash
+        create_home: true
+
+    - name: Validate ansible-worker SSH public key
+      ansible.builtin.assert:
+        that:
+          - ansible_worker_public_key is match('^(ssh-|ecdsa-|sk-)\\S+ \\S+')
+        fail_msg: "Укажите публичный SSH-ключ ansible-worker в формате 'ssh-ed25519 AAAA...'"
+
+    - name: Ensure ansible-worker .ssh directory
+      ansible.builtin.file:
+        path: "{{ ansible_worker_home }}/.ssh"
+        state: directory
+        owner: "{{ ansible_worker }}"
+        group: "{{ ansible_worker }}"
+        mode: "0700"
+
+    - name: Authorize ansible-worker SSH public key
+      ansible.builtin.copy:
+        content: "{{ ansible_worker_public_key | trim }}\n"
+        dest: "{{ ansible_worker_home }}/.ssh/authorized_keys"
+        owner: "{{ ansible_worker }}"
+        group: "{{ ansible_worker }}"
+        mode: "0600"
+
+    # ansible-worker работает только от имени deploy, на остальные команды sudo не даётся
+    - name: Allow ansible-worker to run commands as deploy without password
+      ansible.builtin.copy:
+        content: "{{ ansible_worker }} ALL=(deploy) NOPASSWD: ALL\n"
+        dest: /etc/sudoers.d/ansible-worker
+        owner: root
+        group: root
+        mode: "0440"
+        validate: /usr/sbin/visudo -cf %s
+
+    - name: Harden sshd
+      ansible.builtin.template:
+        src: templates/sshd-hardening.conf.j2
+        dest: /etc/ssh/sshd_config.d/10-hardening.conf
+        owner: root
+        group: root
+        mode: "0644"
+        validate: /usr/sbin/sshd -t -f %s
+      notify: Restart sshd
+
+    - name: Disable IPv6 in ufw
+      ansible.builtin.lineinfile:
+        path: /etc/default/ufw
+        regexp: "^IPV6="
+        line: "IPV6=no"
+
+    - name: Reset ufw rules
+      ansible.builtin.ufw:
+        state: reset
+
+    - name: Set ufw default policies
+      ansible.builtin.ufw:
+        direction: "{{ item.direction }}"
+        policy: "{{ item.policy }}"
+      loop:
+        - { direction: incoming, policy: deny }
+        - { direction: outgoing, policy: allow }
+
+    - name: Allow SSH with rate limit
+      ansible.builtin.ufw:
+        rule: limit
+        port: "{{ ssh_port | string }}"
+        proto: tcp
+
+    - name: Allow HTTP and HTTPS
+      ansible.builtin.ufw:
+        rule: allow
+        port: "{{ item }}"
+        proto: tcp
+      loop:
+        - "80"
+        - "443"
+
+    - name: Enable ufw
+      ansible.builtin.ufw:
+        state: enabled
+
+    - name: Show full hostname in shell prompts
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '\\h'
+        replace: '\\H'
+      loop:
+        - /etc/bash.bashrc
+        - /root/.bashrc
+        - "{{ deploy_home }}/.bashrc"
+        - "{{ admin_home }}/.bashrc"
+        - "{{ ansible_worker_home }}/.bashrc"
+
+  handlers:
+    - name: Generate locales
+      ansible.builtin.command: locale-gen
+      changed_when: false
+
+    - name: Restart sshd
+      ansible.builtin.systemd:
+        name: ssh
+        state: restarted

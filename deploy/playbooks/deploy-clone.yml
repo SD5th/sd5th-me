@@ -1,0 +1,23 @@
+---
+# Клонирование или обновление репозитория sd5th-me на VPS (ветка main).
+# Переменные окружения: см. vars/deploy.yml. Запуск: make deploy-clone
+
+- name: Clone or update sd5th-me repository
+  hosts: all
+  vars_files:
+    - vars/deploy.yml
+
+  tasks:
+    - name: Check repository URL is provided
+      ansible.builtin.assert:
+        that:
+          - lookup('env', 'DEPLOY_REPO_URL') | length > 0
+        fail_msg: "DEPLOY_REPO_URL не задан"
+
+    - name: Clone or update sd5th-me repository
+      ansible.builtin.git:
+        repo: "{{ lookup('env', 'DEPLOY_REPO_URL') }}"
+        dest: "{{ app_dir }}"
+        version: main
+        key_file: "{{ repo_key_path }}"
+        accept_hostkey: true

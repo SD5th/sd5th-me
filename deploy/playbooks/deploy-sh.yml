@@ -1,0 +1,30 @@
+---
+# Выполнение произвольной команды в core/ на VPS с переменными окружения из Infisical.
+# Переменные передаются только на время команды (environment), на диск не пишутся.
+# Команда задаётся через -e cmd="...", например: make deploy-sh CMD="make logs"
+
+- name: Run command on VPS with deploy environment
+  hosts: all
+  vars_files:
+    - vars/deploy.yml
+
+  tasks:
+    - name: Check command is provided
+      ansible.builtin.assert:
+        that:
+          - cmd is defined
+          - cmd | length > 0
+        fail_msg: "Команда не задана, передайте её через CMD=\"...\""
+
+    - name: Run command in core directory
+      ansible.builtin.shell: "{{ cmd }}"
+      args:
+        chdir: "{{ app_core_dir }}"
+        executable: /bin/bash
+      environment: "{{ app_env }}"
+      register: sh_result
+      changed_when: true
+
+    - name: Print command output
+      ansible.builtin.debug:
+        msg: "{{ sh_result.stdout_lines + sh_result.stderr_lines }}"

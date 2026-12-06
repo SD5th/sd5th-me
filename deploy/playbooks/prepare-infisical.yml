@@ -1,0 +1,56 @@
+# Проверяет наличие переменных в Infisical и создаёт отсутствующие со значением CHANGE_ME.
+# Существующие не трогает. Ключи создаёт make fill-infisical-keys.
+# Запуск: make prepare-infisical (также вызывается из make bootstrap)
+
+- name: Ensure Infisical secrets exist before bootstrap
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    # Переменные со значением CHANGE_ME, их нужно заполнить вручную в Infisical
+    placeholders: ['VPS_HOST', 'ROOT_PASSWORD', 'DEPLOY_REPO_URL', 'PUID', 'PGID', 'GATEWAY_ACME_EMAIL', 'GATEWAY_ACME_DNS_USERNAME', 'GATEWAY_ACME_DNS_PASSWORD', 'GATEWAY_ACME_DNS_SUBDOMAIN', 'ADMIN_SSH_PUBLIC_KEY']
+
+  tasks:
+    - name: Create missing secrets in Infisical
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import re
+            import subprocess
+            import sys
+
+            out = subprocess.run(
+                ["infisical", "export", "--format=dotenv"],
+                check=True, capture_output=True, text=True,
+            ).stdout
+            present = set(re.findall(r"^([A-Z_][A-Z0-9_]*)=", out, re.M))
+
+            new = [name for name in sys.argv[1].split() if name not in present]
+            if new:
+                payload = "".join(k + "=\"CHANGE_ME\"\n" for k in new)
+                subprocess.run(
+                    ["infisical", "secrets", "set", "--file", "/dev/stdin"],
+                    input=payload.encode(), check=True,
+                )
+
+            # выводим только имена созданных переменных, без значений
+            for name in new:
+                print(name)
+          - "{{ placeholders | join(' ') }}"
+      register: created
+      changed_when: created.stdout_lines | length > 0
+
+    - name: Show created secrets
+      ansible.builtin.debug:
+        msg: "Создано в Infisical: {{ created.stdout_lines | join(', ') }}"
+      when: created.stdout_lines | length > 0
+
+    - name: Warn about placeholders that must be filled manually
+      ansible.builtin.debug:
+        msg: >-
+          Заполните вручную в Infisical переменные со значением CHANGE_ME:
+          {{ created.stdout_lines | select('in', placeholders) | join(', ') }}
+      when: created.stdout_lines | select('in', placeholders) | list | length > 0

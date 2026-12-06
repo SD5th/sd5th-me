@@ -1,0 +1,44 @@
+---
+# Запись core/.env из переменных окружения и запуск стека (make up) с выводом статуса.
+# Репозиторий должен быть уже выложен (make deploy-clone). Запуск: make deploy-start
+
+- name: Start sd5th-me stack
+  hosts: all
+  vars_files:
+    - vars/deploy.yml
+
+  tasks:
+    - name: Check core directory exists
+      ansible.builtin.stat:
+        path: "{{ app_core_dir }}/Makefile"
+      register: core_makefile
+
+    - name: Fail if repository is not cloned
+      ansible.builtin.assert:
+        that:
+          - core_makefile.stat.exists
+        fail_msg: "Репозиторий не найден в {{ app_dir }}, сначала выполните make deploy-clone"
+
+    - name: Write core/.env
+      ansible.builtin.template:
+        src: templates/env.j2
+        dest: "{{ app_core_dir }}/.env"
+        mode: "0600"
+      no_log: true
+
+    - name: Start stack with make up
+      ansible.builtin.command: make up
+      args:
+        chdir: "{{ app_core_dir }}"
+      changed_when: true
+
+    - name: Show stack status
+      ansible.builtin.command: make ps
+      args:
+        chdir: "{{ app_core_dir }}"
+      register: stack_status
+      changed_when: false
+
+    - name: Print stack status
+      ansible.builtin.debug:
+        var: stack_status.stdout_lines
