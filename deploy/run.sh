@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
 # Запуск плейбуков. Переменные окружения должны прийти из Infisical.
-# VPS_HOST — IP или домен сервера:
-#   infisical run -- ./deploy/run.sh bootstrap
-#   infisical run -- ./deploy/run.sh deploy-clone
-#   infisical run -- ./deploy/run.sh deploy-start
-#   infisical run -- ./deploy/run.sh deploy-build
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -45,5 +40,19 @@ chmod 600 "$tmp/ansible-worker.key"
 export ANSIBLE_WORKER_KEY_FILE="$tmp/ansible-worker.key"
 export ANSIBLE_CONFIG="$PWD/ansible.cfg"
 mkdir -p logs
+
+# Повторный bootstrap идёт через ansible-worker.
+# Root-плейбук запускается только для первичной настройки, пока worker недоступен.
+if [[ "$playbook" == bootstrap ]]; then
+  if ansible -i "${VPS_HOST}," all -m ansible.builtin.ping \
+    -e ansible_user=ansible-worker \
+    -e "ansible_ssh_private_key_file=$tmp/ansible-worker.key" \
+    >/dev/null 2>&1; then
+    exec ansible-playbook -i "${VPS_HOST}," playbooks/bootstrap-worker.yml "$@"
+  fi
+
+  ansible-playbook -i "${VPS_HOST}," playbooks/bootstrap.yml "$@"
+  exec ansible-playbook -i "${VPS_HOST}," playbooks/bootstrap-worker.yml "$@"
+fi
 
 exec ansible-playbook -i "${VPS_HOST}," "playbooks/$playbook.yml" "$@"

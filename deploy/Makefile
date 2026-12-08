@@ -22,6 +22,7 @@ init:
 
 check:
 	cd $(root) && ansible-playbook --syntax-check -i localhost, playbooks/bootstrap.yml
+	cd $(root) && ansible-playbook --syntax-check -i localhost, playbooks/bootstrap-worker.yml
 	cd $(root) && ansible-playbook --syntax-check -i localhost, playbooks/deploy-clone.yml
 	cd $(root) && ansible-playbook --syntax-check -i localhost, playbooks/deploy-start.yml
 	cd $(root) && ansible-playbook --syntax-check -i localhost, playbooks/deploy-build.yml
@@ -31,6 +32,7 @@ check:
 
 tasks:
 	cd $(root) && ansible-playbook -i localhost, --list-tasks playbooks/bootstrap.yml
+	cd $(root) && ansible-playbook -i localhost, --list-tasks playbooks/bootstrap-worker.yml
 	cd $(root) && ansible-playbook -i localhost, --list-tasks playbooks/deploy-clone.yml
 	cd $(root) && ansible-playbook -i localhost, --list-tasks playbooks/deploy-start.yml
 	cd $(root) && ansible-playbook -i localhost, --list-tasks playbooks/deploy-build.yml
