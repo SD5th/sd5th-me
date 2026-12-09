@@ -21,7 +21,7 @@
     admin: admin
     admins: admins
     admin_home: /home/admin
-    admin_password: "123"
+    admin_password: "{{ lookup('env', 'ADMIN_PASSWORD') }}"
     admin_ssh_public_key: "{{ lookup('env', 'ADMIN_SSH_PUBLIC_KEY') }}"
 
     ansible_worker: ansible-worker

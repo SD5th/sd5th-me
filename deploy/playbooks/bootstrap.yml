@@ -2,7 +2,7 @@
 # Первичная настройка VPS. Вход под root по паролю, дальше — пользователи admin, deploy и ansible-worker.
 # deploy по SSH не входит: на сервер заходит admin и переключается на deploy через sudo.
 # ansible-worker — учётка, под которой ansible ходит в плейбуки после bootstrap.
-# Переменные окружения: VPS_HOST, ROOT_PASSWORD, ADMIN_SSH_PUBLIC_KEY,
+# Переменные окружения: VPS_HOST, ROOT_PASSWORD, ADMIN_PASSWORD, ADMIN_SSH_PUBLIC_KEY,
 # ANSIBLE_WORKER_SSH_PUBLIC_KEY, DEPLOY_REPO_SSH_PRIVATE_KEY (base64).
 # Ключи создаёт make fill-infisical-keys.
 
@@ -23,7 +23,7 @@
     admin: admin
     admins: admins
     admin_home: /home/admin
-    admin_password: "123"
+    admin_password: "{{ lookup('env', 'ADMIN_PASSWORD') }}"
     admin_ssh_public_key: "{{ lookup('env', 'ADMIN_SSH_PUBLIC_KEY') }}"
 
     ansible_worker: ansible-worker

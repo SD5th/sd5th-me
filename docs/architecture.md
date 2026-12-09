@@ -6,7 +6,7 @@
 
 ## Доступ к VPS
 
-- `admin` — вход по SSH своим ключом (`ADMIN_SSH_PUBLIC_KEY`), sudo по паролю. Переключиться на deploy можно руками: `sudo -iu deploy`.
+- `admin` — вход по SSH своим ключом (`ADMIN_SSH_PUBLIC_KEY`), пароль sudo хранится в `ADMIN_PASSWORD` в Infisical. Переключиться на deploy можно руками: `sudo -iu deploy`.
 - `deploy` — владелец каталога приложения, в группе `docker`. Ключа входа нет, по SSH не заходит.
 - `ansible-worker` — учётка для ansible после bootstrap (`ANSIBLE_WORKER_SSH_PUBLIC_KEY`). Вход по ключу, sudo только от имени `deploy` без пароля. `deploy-*.yml` (общие переменные в `playbooks/vars/deploy.yml`) подключаются под ней и выполняют задачи от `deploy`.
 
