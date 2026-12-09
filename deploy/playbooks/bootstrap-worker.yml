@@ -252,6 +252,19 @@
         - "80"
         - "443"
 
+    - name: Allow IMAPS
+      ansible.builtin.ufw:
+        rule: allow
+        port: "993"
+        proto: tcp
+
+    - name: Remove obsolete IMAP port allowance
+      ansible.builtin.ufw:
+        rule: allow
+        port: "143"
+        proto: tcp
+        delete: true
+
     - name: Enable ufw
       ansible.builtin.ufw:
         state: enabled

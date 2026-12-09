@@ -33,7 +33,7 @@ data/<module-name>/          данные модуля, не коммитятс�
 
 Модуль — один сервис. Каталог `modules/<module-name>/`. Имя каталога — имя сервиса и контейнера.
 
-Обычный `compose.yaml`: образ, `container_name` равный имени каталога, `restart: unless-stopped`, сеть `sd5th-me`, `environment` из корневого `.env` в именах, которые ждёт образ, том `../../data/<module-name>` на каталог данных образа. Объявление сети лежит только в корневом `compose.yaml`. Портов хоста у модуля нет. Остальное пишется в конце его `compose.yaml`.
+Обычный `compose.yaml`: образ, `container_name` равный имени каталога, `restart: unless-stopped`, сеть `sd5th-me`, `environment` из корневого `.env` в именах, которые ждёт образ, том `../../data/<module-name>` на каталог данных образа. Объявление сети лежит только в корневом `compose.yaml`. Портов хоста у модуля обычно нет. Остальное пишется в конце его `compose.yaml`.
 
 `site.Caddyfile` в каталоге модуля — его маршруты внутри HTTPS-сайта gateway: матчер и `handle` своего хоста. Без этого файла контейнер работает, своего маршрута на gateway нет.
 
@@ -48,6 +48,7 @@ data/<module-name>/          данные модуля, не коммитятс�
 | Модуль | Дополнительные права |
 |---|---|
 | gateway | порты хоста 80, 443, 443/udp; каталог `modules/` только на чтение |
+| maddy | порт хоста 993; сертификаты gateway (`data/gateway`) только на чтение |
 
 ## Переменные
 
@@ -89,8 +90,14 @@ data/<module-name>/          данные модуля, не коммитятс�
 
 Каталог `modules/snappymail/`, образ `djmaze/snappymail`. Веб-клиент почты на порту 8888 внутри сети, портов хоста нет. Данные (настройки, admin-пароль в `_data_/_default_/admin_password.txt`) лежат в `$DATA_DIR/snappymail` и монтируются в `/var/lib/snappymail`. `DATA_DIR` задаётся в `core/.env` (по умолчанию `../../data`, путь относительно compose-файла модуля).
 
-`site.Caddyfile` забирает хост `mail.sd5th.me` и делает `import protected` перед проксированием на `snappymail:8888`. Сертификат берётся из wildcard `*.sd5th.me`. Клиенту нужны внешние IMAP/SMTP-серверы, почту SnappyMail не хранит.
+`site.Caddyfile` забирает хост `mail.sd5th.me` и делает `import protected` перед проксированием на `snappymail:8888`. Сертификат берётся из wildcard `*.sd5th.me`. Для чтения почты SnappyMail подключается к внешнему или внутреннему IMAP-серверу; почту сам он не хранит.
 
-В `deploy-start` значения пишутся в `.env` с экранированием `$` как `$$`, иначе Compose подставит переменные из хэша.
+## Maddy
 
-Настройки `SNAPPYMAIL_UPLOAD_MAX_SIZE`, `SNAPPYMAIL_MEMORY_LIMIT`, `SNAPPYMAIL_SECURE_COOKIES` лежат в `core/.env.example`. Общие секреты сайта в Infisical: `SITE_AUTH_USER`, `SITE_AUTH_PASSWORD_HASH`.
+Каталог `modules/maddy/`, образ `foxcpp/maddy`. Модуль хранит локальный ящик `me@sd5th.me` и предоставляет только защищенный IMAPS на `993/tcp`. SMTP и STARTTLS IMAP на 143 не запускаются и не публикуются.
+
+Для TLS модуль использует уже выпущенный сертификат gateway для `sd5th.me`, смонтированный из `data/gateway` только на чтение.
+
+В `entrypoint.sh` модуль идемпотентно создаёт credentials и IMAP-аккаунт `me@sd5th.me` при старте. Пароль берётся из секрета `MADDY_ME_PASSWORD`.
+
+Маршрута в `site.Caddyfile` у модуля нет, потому что IMAP работает напрямую, без HTTP-proxy через gateway.

@@ -1,0 +1,19 @@
+services:
+  maddy:
+    image: foxcpp/maddy:0.8
+    container_name: maddy
+    restart: unless-stopped
+    networks:
+      - sd5th-me
+    ports:
+      - "993:993"
+    environment:
+      MADDY_HOSTNAME: ${MADDY_HOSTNAME}
+      MADDY_DOMAIN: ${MADDY_DOMAIN}
+      MADDY_ME_PASSWORD: ${MADDY_ME_PASSWORD}
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
+    volumes:
+      - ./maddy.conf:/config/maddy.conf:ro
+      - ./entrypoint.sh:/entrypoint.sh:ro
+      - ${DATA_DIR:?DATA_DIR is required}/maddy:/data
+      - ${DATA_DIR:?DATA_DIR is required}/gateway/data:/certs:ro
