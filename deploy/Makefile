@@ -1,6 +1,8 @@
 root := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 export ANSIBLE_CONFIG := $(root)/ansible.cfg
 
+BRANCH ?= main
+
 .PHONY: help init check tasks sync-env bootstrap deploy-up deploy-build deploy-down deploy-sh
 
 help:
@@ -9,8 +11,8 @@ help:
 	@echo "make tasks                 показать задачи плейбуков"
 	@echo "make sync-env              заполнить deploy/.env; создать отсутствующие ключи и остановиться"
 	@echo "make bootstrap             первичная настройка VPS (после успешного make sync-env)"
-	@echo "make deploy-up             обновить репозиторий, создать core/.env, собрать образы и поднять стек"
-	@echo "make deploy-build          собрать образы стека без запуска (make build в core, создаёт core/.env при отсутствии)"
+	@echo "make deploy-up [BRANCH=dev]  обновить репозиторий, создать core/.env, собрать образы и поднять стек"
+	@echo "make deploy-build [BRANCH=dev] собрать образы стека без запуска (make build в core, создаёт core/.env при отсутствии)"
 	@echo "make deploy-down           остановить стек (make down)"
 	@echo "make deploy-sh CMD=\"...\"   выполнить команду в core/ на VPS с переменными из deploy/.env"
 
@@ -40,10 +42,10 @@ bootstrap:
 	cd $(root) && ./run.sh bootstrap
 
 deploy-up:
-	cd $(root) && ./run.sh deploy-up
+	cd $(root) && ./run.sh deploy-up -e "deploy_branch=$(BRANCH)"
 
 deploy-build:
-	cd $(root) && ./run.sh deploy-build
+	cd $(root) && ./run.sh deploy-build -e "deploy_branch=$(BRANCH)"
 
 deploy-down:
 	cd $(root) && ./run.sh deploy-down

@@ -1,12 +1,15 @@
 ---
 # Сборка образов стека на VPS без запуска (make build в core/). Контейнеры не создаются и не перезапускаются.
 # Compose читает core/.env при разборе файла, поэтому, если его нет, создаётся из .env.example без секретов.
-# Существующий core/.env не трогается. Репозиторий должен быть уже выложен (make bootstrap). Запуск: make deploy-build
+# Существующий core/.env не трогается. Репозиторий должен быть уже выложен (make bootstrap). Ветка origin задаётся BRANCH (по умолчанию main). Запуск: make deploy-build [BRANCH=dev]
 
 - name: Build sd5th-me images
   hosts: all
 
   tasks:
+    - name: Pull latest repository changes from the selected branch
+      ansible.builtin.include_tasks: tasks/deploy-clone.yml
+
     - name: Check core directory exists
       ansible.builtin.stat:
         path: "{{ app_core_dir }}/Makefile"

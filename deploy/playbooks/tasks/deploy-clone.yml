@@ -8,7 +8,7 @@
   ansible.builtin.git:
     repo: "{{ lookup('env', 'DEPLOY_REPO_URL') }}"
     dest: "{{ app_dir }}"
-    version: main
+    version: "{{ deploy_branch | default('main') }}"
     key_file: "{{ repo_key_path }}"
     accept_hostkey: true
     state: latest

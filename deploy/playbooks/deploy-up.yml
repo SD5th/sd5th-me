@@ -1,5 +1,5 @@
 ---
-# Обновление репозитория, создание core/.env и запуск стека после сборки образов. Запуск: make deploy-up
+# Обновление репозитория, создание core/.env и запуск стека после сборки образов. Ветка origin задаётся BRANCH (по умолчанию main). Запуск: make deploy-up [BRANCH=dev]
 
 - name: Bring up sd5th-me stack
   hosts: all
