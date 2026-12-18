@@ -1,11 +1,13 @@
 ---
-# Создание core/.env и запуск стека после последовательной сборки образов (make up).
-# Репозиторий должен быть уже выложен (make deploy-clone). Запуск: make deploy-up
+# Обновление репозитория, создание core/.env и запуск стека после сборки образов. Запуск: make deploy-up
 
 - name: Bring up sd5th-me stack
   hosts: all
 
   tasks:
+    - name: Pull latest repository changes
+      ansible.builtin.include_tasks: tasks/deploy-clone.yml
+
     - name: Check core directory exists
       ansible.builtin.stat:
         path: "{{ app_core_dir }}/Makefile"
@@ -15,7 +17,7 @@
       ansible.builtin.assert:
         that:
           - core_makefile.stat.exists
-        fail_msg: "Репозиторий не найден в {{ app_dir }}, сначала выполните make deploy-clone"
+        fail_msg: "Репозиторий не найден в {{ app_dir }}, сначала выполните make bootstrap"
 
     - name: Create core/.env from core/.env.example
       ansible.builtin.copy:

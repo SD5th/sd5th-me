@@ -16,7 +16,9 @@
 
     deploy: deploy
     deploy_home: /home/deploy
-    deploy_repo_key_path: "{{ deploy_home }}/.ssh/sd5th-me-repo"
+    deploy_repo_key_path: "{{ lookup('env', 'DEPLOY_REPO_KEY_PATH') }}"
+    app_dir: "{{ lookup('env', 'DEPLOY_APP_DIR') }}"
+    repo_key_path: "{{ deploy_repo_key_path }}"
 
     admin: admin
     admins: admins
@@ -156,6 +158,9 @@
         group: "{{ deploy }}"
         mode: "0600"
       no_log: true
+
+    - name: Clone or update sd5th-me repository
+      ansible.builtin.include_tasks: tasks/deploy-clone.yml
 
     - name: Create admins group
       ansible.builtin.group:

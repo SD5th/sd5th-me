@@ -1,0 +1,17 @@
+- name: Check repository URL is provided
+  ansible.builtin.assert:
+    that:
+      - lookup('env', 'DEPLOY_REPO_URL') | length > 0
+    fail_msg: "DEPLOY_REPO_URL не задан"
+
+- name: Clone or update sd5th-me repository
+  ansible.builtin.git:
+    repo: "{{ lookup('env', 'DEPLOY_REPO_URL') }}"
+    dest: "{{ app_dir }}"
+    version: main
+    key_file: "{{ repo_key_path }}"
+    accept_hostkey: true
+    state: latest
+    update: true
+  become: true
+  become_user: "{{ lookup('env', 'DEPLOY_ANSIBLE_BECOME_USER') }}"
