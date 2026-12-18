@@ -5,8 +5,6 @@
 
 - name: Build sd5th-me images
   hosts: all
-  vars_files:
-    - vars/deploy.yml
 
   tasks:
     - name: Check core directory exists

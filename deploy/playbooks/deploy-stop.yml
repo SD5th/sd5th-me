@@ -3,8 +3,6 @@
 
 - name: Stop sd5th-me stack
   hosts: all
-  vars_files:
-    - vars/deploy.yml
 
   tasks:
     - name: Stop stack with make down

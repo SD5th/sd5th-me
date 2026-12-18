@@ -1,11 +1,9 @@
 ---
 # Клонирование или обновление репозитория sd5th-me на VPS (ветка main).
-# Переменные окружения: см. vars/deploy.yml. Запуск: make deploy-clone
+# Настройки deploy: см. ../.env.example. Запуск: make deploy-clone
 
 - name: Clone or update sd5th-me repository
   hosts: all
-  vars_files:
-    - vars/deploy.yml
 
   tasks:
     - name: Check repository URL is provided

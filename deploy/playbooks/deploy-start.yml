@@ -1,11 +1,9 @@
 ---
-# Создание core/.env из core/.env.example, подстановка секретов из переменных окружения и запуск стека (make up) с выводом статуса.
+# Создание core/.env из core/.env.example, подстановка секретов из deploy/.env и запуск стека (make up) с выводом статуса.
 # Репозиторий должен быть уже выложен (make deploy-clone). Запуск: make deploy-start
 
 - name: Start sd5th-me stack
   hosts: all
-  vars_files:
-    - vars/deploy.yml
 
   tasks:
     - name: Check core directory exists

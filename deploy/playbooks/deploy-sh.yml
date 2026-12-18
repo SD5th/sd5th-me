@@ -1,12 +1,10 @@
 ---
-# Выполнение произвольной команды в core/ на VPS с переменными окружения из Infisical.
+# Выполнение произвольной команды в core/ на VPS с переменными из deploy/.env.
 # Переменные передаются только на время команды (environment), на диск не пишутся.
 # Команда задаётся через -e cmd="...", например: make deploy-sh CMD="make logs"
 
 - name: Run command on VPS with deploy environment
   hosts: all
-  vars_files:
-    - vars/deploy.yml
 
   tasks:
     - name: Check command is provided

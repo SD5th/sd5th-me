@@ -1,8 +1,7 @@
 root := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
-infisical := infisical run --
 export ANSIBLE_CONFIG := $(root)/ansible.cfg
 
-.PHONY: help init check tasks prepare-infisical fill-infisical-keys bootstrap deploy-clone deploy-start deploy-build deploy-stop deploy-sh
+.PHONY: help init check tasks prepare-infisical fill-infisical-keys sync-env bootstrap deploy-clone deploy-start deploy-build deploy-stop deploy-sh
 
 help:
 	@echo "make init                  привязать каталог к проекту Infisical (один раз)"
@@ -10,12 +9,13 @@ help:
 	@echo "make tasks                 показать задачи плейбуков"
 	@echo "make prepare-infisical     создать отсутствующие переменные в Infisical (существующие не трогает)"
 	@echo "make fill-infisical-keys   сгенерировать ключи ansible-worker и репозитория, перезаписать в Infisical"
-	@echo "make bootstrap             первичная настройка VPS (после prepare-infisical и fill-infisical-keys)"
+	@echo "make sync-env              заполнить deploy/.env из шаблона и Infisical (перезаписывает файл)"
+	@echo "make bootstrap             первичная настройка VPS (после prepare-infisical, fill-infisical-keys и sync-env)"
 	@echo "make deploy-clone          клонировать или обновить репозиторий на VPS (ветка main)"
 	@echo "make deploy-start          создать core/.env из .env.example с секретами и запустить стек (make up)"
 	@echo "make deploy-build          собрать образы стека без запуска (make build в core, создаёт core/.env при отсутствии)"
 	@echo "make deploy-stop           остановить стек (make down)"
-	@echo "make deploy-sh CMD=\"...\"   выполнить команду в core/ на VPS с переменными из Infisical"
+	@echo "make deploy-sh CMD=\"...\"   выполнить команду в core/ на VPS с переменными из deploy/.env"
 
 init:
 	cd $(root) && infisical init
@@ -45,23 +45,24 @@ prepare-infisical:
 fill-infisical-keys:
 	cd $(root) && ansible-playbook -i localhost, playbooks/fill-infisical-keys.yml
 
-# prepare-infisical выполняется отдельным процессом до run.sh: infisical run подставляет
-# переменные при старте, поэтому свежие ключи в окружение текущего запуска не попадут
-bootstrap: prepare-infisical
-	cd $(root) && $(infisical) ./run.sh bootstrap
+sync-env:
+	cd $(root) && python3 sync-env.py
+
+bootstrap:
+	cd $(root) && ./run.sh bootstrap
 
 deploy-clone:
-	cd $(root) && $(infisical) ./run.sh deploy-clone
+	cd $(root) && ./run.sh deploy-clone
 
 deploy-start:
-	cd $(root) && $(infisical) ./run.sh deploy-start
+	cd $(root) && ./run.sh deploy-start
 
 deploy-build:
-	cd $(root) && $(infisical) ./run.sh deploy-build
+	cd $(root) && ./run.sh deploy-build
 
 deploy-stop:
-	cd $(root) && $(infisical) ./run.sh deploy-stop
+	cd $(root) && ./run.sh deploy-stop
 
 # CMD передаётся в ansible как extra-var cmd; кавычки внутри CMD не поддерживаются
 deploy-sh:
-	cd $(root) && $(infisical) ./run.sh deploy-sh -e "cmd=$(CMD)"
+	cd $(root) && ./run.sh deploy-sh -e "cmd=$(CMD)"
