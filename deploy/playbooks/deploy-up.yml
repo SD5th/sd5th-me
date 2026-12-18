@@ -1,8 +1,8 @@
 ---
-# Создание core/.env из core/.env.example, подстановка секретов из deploy/.env и запуск стека (make up) с выводом статуса.
-# Репозиторий должен быть уже выложен (make deploy-clone). Запуск: make deploy-start
+# Создание core/.env и запуск стека после последовательной сборки образов (make up).
+# Репозиторий должен быть уже выложен (make deploy-clone). Запуск: make deploy-up
 
-- name: Start sd5th-me stack
+- name: Bring up sd5th-me stack
   hosts: all
 
   tasks:
@@ -32,7 +32,7 @@
       loop: "{{ app_secrets | dict2items }}"
       no_log: true
 
-    - name: Start stack with make up
+    - name: Build images sequentially and bring up stack
       ansible.builtin.command: make up
       args:
         chdir: "{{ app_core_dir }}"

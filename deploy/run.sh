@@ -19,7 +19,7 @@ source .env
 set +a
 
 usage() {
-  echo "usage: $0 <bootstrap|deploy-clone|deploy-start|deploy-build|deploy-stop|deploy-sh> [ansible-playbook args...]" >&2
+  echo "usage: $0 <bootstrap|deploy-clone|deploy-up|deploy-build|deploy-down|deploy-sh> [ansible-playbook args...]" >&2
   exit 1
 }
 
@@ -27,7 +27,7 @@ usage() {
 playbook="$1"
 shift
 case "$playbook" in
-  bootstrap | deploy-clone | deploy-start | deploy-build | deploy-stop | deploy-sh) ;;
+  bootstrap | deploy-clone | deploy-up | deploy-build | deploy-down | deploy-sh) ;;
   *) usage ;;
 esac
 

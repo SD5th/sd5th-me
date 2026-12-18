@@ -1,0 +1,12 @@
+---
+# Остановка стека (make down) в core/. Тома и .env не трогаются. Запуск: make deploy-down
+
+- name: Bring down sd5th-me stack
+  hosts: all
+
+  tasks:
+    - name: Bring down stack with make down
+      ansible.builtin.command: make down
+      args:
+        chdir: "{{ app_core_dir }}"
+      changed_when: true
