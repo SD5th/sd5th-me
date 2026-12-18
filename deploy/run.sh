@@ -9,17 +9,12 @@ if [[ ! -f .env ]]; then
   exit 1
 fi
 
-if grep -q '=FROM_INFISICAL$' .env; then
-  echo "error: deploy/.env contains unfilled Infisical values; fill them and rerun make sync-env" >&2
-  exit 1
-fi
-
 set -a
 source .env
 set +a
 
 usage() {
-  echo "usage: $0 <bootstrap|deploy-up|deploy-build|deploy-down|deploy-sh> [ansible-playbook args...]" >&2
+  echo "usage: $0 <create-worker|bootstrap|deploy-up|deploy-build|deploy-down|deploy-sh> [ansible-playbook args...]" >&2
   exit 1
 }
 
@@ -27,7 +22,7 @@ usage() {
 playbook="$1"
 shift
 case "$playbook" in
-  bootstrap | deploy-up | deploy-build | deploy-down | deploy-sh) ;;
+  create-worker | bootstrap | deploy-up | deploy-build | deploy-down | deploy-sh) ;;
   *) usage ;;
 esac
 
@@ -38,10 +33,35 @@ require() {
       echo "error: переменная $name отсутствует в deploy/.env (выполните make sync-env)" >&2
       exit 1
     fi
+    if [[ "${!name}" == FROM_INFISICAL ]]; then
+      echo "error: переменная $name не заполнена в deploy/.env (выполните make sync-env)" >&2
+      exit 1
+    fi
   done
 }
 
-require VPS_HOST ROOT_PASSWORD ADMIN_PASSWORD ANSIBLE_WORKER_SSH_PUBLIC_KEY ANSIBLE_WORKER_SSH_PRIVATE_KEY DEPLOY_REPO_SSH_PRIVATE_KEY ADMIN_SSH_PUBLIC_KEY
+require VPS_HOST
+export ANSIBLE_CONFIG="$PWD/ansible.cfg"
+mkdir -p logs
+
+if [[ "$playbook" == create-worker ]]; then
+  require ROOT_PASSWORD ANSIBLE_WORKER_SSH_PUBLIC_KEY
+  exec ansible-playbook -i "${VPS_HOST}," playbooks/create-worker.yml "$@"
+fi
+
+require ANSIBLE_WORKER_SSH_PRIVATE_KEY
+if [[ "$playbook" == bootstrap ]]; then
+  require ADMIN_PASSWORD ADMIN_SSH_PUBLIC_KEY ANSIBLE_WORKER_SSH_PUBLIC_KEY \
+    DEPLOY_REPO_SSH_PRIVATE_KEY DEPLOY_REPO_URL DEPLOY_REPO_KEY_PATH \
+    DEPLOY_APP_DIR DEPLOY_ANSIBLE_BECOME_USER
+else
+  if grep -q '=FROM_INFISICAL$' .env; then
+    echo "error: deploy/.env contains unfilled Infisical values; fill them and rerun make sync-env" >&2
+    exit 1
+  fi
+  require DEPLOY_ANSIBLE_USER DEPLOY_ANSIBLE_BECOME DEPLOY_ANSIBLE_BECOME_USER \
+    DEPLOY_APP_DIR DEPLOY_APP_CORE_DIR DEPLOY_REPO_KEY_PATH DEPLOY_APP_SECRET_KEYS
+fi
 
 # ansible требует файл ключа: кладём его в tmpfs и удаляем при выходе
 tmp="$(mktemp -d "${XDG_RUNTIME_DIR:-/dev/shm}/sd5th-me.XXXXXX")"
@@ -52,22 +72,8 @@ printf '%s' "$ANSIBLE_WORKER_SSH_PRIVATE_KEY" | base64 -d > "$tmp/ansible-worker
 chmod 600 "$tmp/ansible-worker.key"
 
 export ANSIBLE_WORKER_KEY_FILE="$tmp/ansible-worker.key"
-export ANSIBLE_CONFIG="$PWD/ansible.cfg"
-mkdir -p logs
-
-# Повторный bootstrap идёт через ansible-worker.
-# Root-плейбук запускается только для первичной настройки, пока worker недоступен.
 if [[ "$playbook" == bootstrap ]]; then
-  if ansible -i "${VPS_HOST}," all -m ansible.builtin.ping \
-    -e ansible_user=ansible-worker \
-    -e "ansible_ssh_private_key_file=$tmp/ansible-worker.key" \
-    >/dev/null 2>&1; then
-    ansible-playbook -i "${VPS_HOST}," playbooks/bootstrap-worker.yml "$@" || exit $?
-  else
-    ansible-playbook -i "${VPS_HOST}," playbooks/bootstrap.yml "$@" || exit $?
-    ansible-playbook -i "${VPS_HOST}," playbooks/bootstrap-worker.yml "$@" || exit $?
-  fi
-
+  ansible-playbook -i "${VPS_HOST}," playbooks/bootstrap.yml "$@"
   exit 0
 fi
 

@@ -1,0 +1,60 @@
+---
+# Первичный вход под root по паролю: создать доступ для bootstrap.
+
+- name: Create VPS worker
+  hosts: all
+  vars:
+    ansible_user: root
+    ansible_ssh_pass: "{{ lookup('env', 'ROOT_PASSWORD') }}"
+
+    ansible_worker: ansible-worker
+    ansible_worker_home: /home/ansible-worker
+    ansible_worker_public_key: "{{ lookup('env', 'ANSIBLE_WORKER_SSH_PUBLIC_KEY') }}"
+
+  tasks:
+    - name: Validate ansible-worker SSH public key
+      ansible.builtin.assert:
+        that:
+          - ansible_worker_public_key is match('^(ssh-|ecdsa-|sk-)\\S+\\s+\\S+')
+        fail_msg: "Укажите публичный SSH-ключ ansible-worker в формате 'ssh-ed25519 AAAA...'"
+
+    - name: Install minimum sudo support
+      ansible.builtin.apt:
+        update_cache: true
+        name:
+          - sudo
+          - acl
+        state: present
+
+    - name: Create ansible-worker user
+      ansible.builtin.user:
+        name: "{{ ansible_worker }}"
+        shell: /bin/bash
+        create_home: true
+
+    - name: Ensure ansible-worker .ssh directory
+      ansible.builtin.file:
+        path: "{{ ansible_worker_home }}/.ssh"
+        state: directory
+        owner: "{{ ansible_worker }}"
+        group: "{{ ansible_worker }}"
+        mode: "0700"
+
+    - name: Authorize ansible-worker SSH public key
+      ansible.builtin.copy:
+        content: "{{ ansible_worker_public_key | trim }}\n"
+        dest: "{{ ansible_worker_home }}/.ssh/authorized_keys"
+        owner: "{{ ansible_worker }}"
+        group: "{{ ansible_worker }}"
+        mode: "0600"
+
+    - name: Allow ansible-worker to become root and deploy
+      ansible.builtin.copy:
+        content: |
+          {{ ansible_worker }} ALL=(root) NOPASSWD: ALL
+          {{ ansible_worker }} ALL=(deploy) NOPASSWD: ALL
+        dest: /etc/sudoers.d/ansible-worker
+        owner: root
+        group: root
+        mode: "0440"
+        validate: /usr/sbin/visudo -cf %s
