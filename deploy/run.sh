@@ -9,6 +9,11 @@ if [[ ! -f .env ]]; then
   exit 1
 fi
 
+if grep -q '=FROM_INFISICAL$' .env; then
+  echo "error: deploy/.env contains unfilled Infisical values; fill them and rerun make sync-env" >&2
+  exit 1
+fi
+
 set -a
 source .env
 set +a
