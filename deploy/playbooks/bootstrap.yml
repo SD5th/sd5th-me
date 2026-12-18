@@ -2,8 +2,8 @@
 # Первичная настройка VPS. Вход под root по паролю, дальше — пользователи admin, deploy и ansible-worker.
 # deploy по SSH не входит: на сервер заходит admin и переключается на deploy через sudo.
 # ansible-worker — учётка, под которой ansible ходит в плейбуки после bootstrap.
-# Переменные берутся из deploy/.env. Ключи для bootstrap создаёт make fill-infisical-keys,
-# после чего make sync-env обновляет локальную копию секретов.
+# Переменные берутся из deploy/.env. Перед запуском заполните секреты в Infisical,
+# затем выполните make sync-env.
 
 - name: Bootstrap VPS
   hosts: all
