@@ -3,12 +3,10 @@ export ANSIBLE_CONFIG := $(root)/ansible.cfg
 
 BRANCH ?= main
 
-.PHONY: help init check tasks sync-env create-worker bootstrap deploy-up deploy-build deploy-down deploy-sh
+.PHONY: help init sync-env create-worker bootstrap deploy-up deploy-build deploy-down deploy-sh
 
 help:
 	@echo "make init                  привязать каталог к проекту Infisical (один раз)"
-	@echo "make check                 проверить синтаксис плейбуков (без секретов)"
-	@echo "make tasks                 показать задачи плейбуков"
 	@echo "make sync-env              заполнить deploy/.env; создать отсутствующие ключи и остановиться"
 	@echo "make create-worker         создать доступ для ansible-worker через root"
 	@echo "make bootstrap             применить настройку VPS через ansible-worker (повторяемая команда)"
@@ -19,22 +17,6 @@ help:
 
 init:
 	cd $(root) && infisical init
-
-check:
-	cd $(root) && ansible-playbook --syntax-check -i localhost, playbooks/create-worker.yml
-	cd $(root) && ansible-playbook --syntax-check -i localhost, playbooks/bootstrap.yml
-	cd $(root) && ansible-playbook --syntax-check -i localhost, playbooks/deploy-up.yml
-	cd $(root) && ansible-playbook --syntax-check -i localhost, playbooks/deploy-build.yml
-	cd $(root) && ansible-playbook --syntax-check -i localhost, playbooks/deploy-down.yml
-	cd $(root) && ansible-playbook --syntax-check -i localhost, playbooks/deploy-sh.yml
-
-tasks:
-	cd $(root) && ansible-playbook -i localhost, --list-tasks playbooks/create-worker.yml
-	cd $(root) && ansible-playbook -i localhost, --list-tasks playbooks/bootstrap.yml
-	cd $(root) && ansible-playbook -i localhost, --list-tasks playbooks/deploy-up.yml
-	cd $(root) && ansible-playbook -i localhost, --list-tasks playbooks/deploy-build.yml
-	cd $(root) && ansible-playbook -i localhost, --list-tasks playbooks/deploy-down.yml
-	cd $(root) && ansible-playbook -i localhost, --list-tasks playbooks/deploy-sh.yml
 
 sync-env:
 	cd $(root) && python3 sync-env.py
