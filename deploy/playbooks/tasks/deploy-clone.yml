@@ -13,4 +13,5 @@
     accept_hostkey: true
     update: true
   become: true
-  become_user: "{{ lookup('env', 'DEPLOY_ANSIBLE_BECOME_USER') }}"
+  vars:
+    ansible_become_user: "{{ lookup('env', 'DEPLOY_ANSIBLE_BECOME_USER') }}"
