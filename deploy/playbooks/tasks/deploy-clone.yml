@@ -11,7 +11,6 @@
     version: "{{ deploy_branch | default('main') }}"
     key_file: "{{ repo_key_path }}"
     accept_hostkey: true
-    state: latest
     update: true
   become: true
   become_user: "{{ lookup('env', 'DEPLOY_ANSIBLE_BECOME_USER') }}"
