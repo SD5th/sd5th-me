@@ -7,7 +7,7 @@ BRANCH ?= main
 
 help:
 	@echo "make init                  привязать каталог к проекту Infisical (один раз)"
-	@echo "make sync-env              заполнить deploy/.env; создать отсутствующие ключи и остановиться"
+	@echo "make sync-env              при необходимости войти в Infisical и обновить deploy/.env"
 	@echo "make create-worker         создать доступ для ansible-worker через root"
 	@echo "make bootstrap             применить настройку VPS через ansible-worker (повторяемая команда)"
 	@echo "make deploy-up [BRANCH=dev]  обновить репозиторий, создать core/.env, собрать образы и поднять стек"

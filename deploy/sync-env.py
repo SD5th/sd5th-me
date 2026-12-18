@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parent
 TEMPLATE = ROOT / ".env.example"
 OUTPUT = ROOT / ".env"
 PLACEHOLDER = "FROM_INFISICAL"
+INFISICAL_TIMEOUT = 60
+INFISICAL_LOGIN_TIMEOUT = 300
 
 
 def write_env(content):
@@ -25,6 +27,72 @@ def write_env(content):
     finally:
         if os.path.exists(temporary_path):
             os.unlink(temporary_path)
+
+
+def run_infisical(args, *, input_text=None, operation, check=True):
+    command = ["infisical", *args]
+    options = {
+        "cwd": ROOT,
+        "check": check,
+        "capture_output": True,
+        "text": True,
+        "timeout": INFISICAL_TIMEOUT,
+    }
+    if input_text is None:
+        options["stdin"] = subprocess.DEVNULL
+    else:
+        options["input"] = input_text
+
+    try:
+        return subprocess.run(command, **options)
+    except FileNotFoundError:
+        raise SystemExit("infisical CLI is not installed")
+    except subprocess.TimeoutExpired:
+        raise SystemExit(
+            f"{operation} timed out after {INFISICAL_TIMEOUT} seconds"
+        )
+    except subprocess.CalledProcessError as error:
+        raise SystemExit(f"{operation} failed with exit code {error.returncode}")
+
+
+def ensure_infisical_login():
+    print("Checking Infisical login...", file=sys.stderr, flush=True)
+    result = run_infisical(
+        ["login", "status"],
+        operation="checking Infisical login",
+        check=False,
+    )
+    if not result.returncode:
+        return
+
+    print(
+        "No active Infisical session; starting browser login. Complete it to continue.",
+        file=sys.stderr,
+        flush=True,
+    )
+    try:
+        subprocess.run(
+            ["infisical", "login"],
+            cwd=ROOT,
+            check=True,
+            timeout=INFISICAL_LOGIN_TIMEOUT,
+        )
+    except FileNotFoundError:
+        raise SystemExit("infisical CLI is not installed")
+    except subprocess.TimeoutExpired:
+        raise SystemExit(
+            f"Infisical login timed out after {INFISICAL_LOGIN_TIMEOUT} seconds"
+        )
+    except subprocess.CalledProcessError as error:
+        raise SystemExit(f"Infisical login failed with exit code {error.returncode}")
+
+    result = run_infisical(
+        ["login", "status"],
+        operation="checking Infisical login",
+        check=False,
+    )
+    if result.returncode:
+        raise SystemExit("Infisical login completed without creating a valid session")
 
 
 def parse_template(template):
@@ -59,44 +127,37 @@ def parse_template(template):
 
 
 def export_secrets():
-    try:
-        result = subprocess.run(
-            ["infisical", "export", "--format=json"],
-            cwd=ROOT,
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-    except FileNotFoundError:
-        raise SystemExit("infisical CLI is not installed")
-    except subprocess.CalledProcessError as error:
-        raise SystemExit(
-            f"infisical export failed with exit code {error.returncode}"
-        )
-
+    print("Exporting secrets from Infisical...", file=sys.stderr, flush=True)
+    result = run_infisical(
+        ["export", "--format=json"],
+        operation="infisical export",
+    )
     secrets = json.loads(result.stdout)
+    if isinstance(secrets, list):
+        parsed_secrets = {}
+        for secret in secrets:
+            if not isinstance(secret, dict) or not isinstance(
+                secret.get("key"), str
+            ):
+                raise SystemExit("infisical export returned an invalid secret entry")
+            key = secret["key"]
+            if key in parsed_secrets:
+                raise SystemExit("infisical export returned duplicate secret keys")
+            parsed_secrets[key] = secret.get("value")
+        return parsed_secrets
     if not isinstance(secrets, dict):
-        raise SystemExit("infisical export did not return a JSON object")
+        raise SystemExit("infisical export did not return a JSON object or array")
     return secrets
 
 
 def create_missing_secrets(keys):
     payload = "".join(f'{key}="CHANGE_ME"\n' for key in keys)
-    try:
-        subprocess.run(
-            ["infisical", "secrets", "set", "--file", "/dev/stdin"],
-            cwd=ROOT,
-            input=payload,
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-    except FileNotFoundError:
-        raise SystemExit("infisical CLI is not installed")
-    except subprocess.CalledProcessError as error:
-        raise SystemExit(
-            f"failed to create missing Infisical keys (exit code {error.returncode})"
-        )
+    print("Creating missing keys in Infisical...", file=sys.stderr, flush=True)
+    run_infisical(
+        ["secrets", "set", "--file", "/dev/stdin"],
+        input_text=payload,
+        operation="creating missing Infisical keys",
+    )
 
 
 def render_env(template, secrets):
@@ -118,9 +179,8 @@ def render_env(template, secrets):
 
 def generate():
     template = TEMPLATE.read_text(encoding="utf-8")
-    write_env(template)
-
     secret_keys = parse_template(template)
+    ensure_infisical_login()
     secrets = export_secrets()
 
     missing = [key for key in secret_keys if key not in secrets]
@@ -139,6 +199,8 @@ def generate():
         create_missing_secrets(missing)
 
     if missing or unfilled:
+        if not OUTPUT.exists():
+            write_env(template)
         if missing:
             print(
                 "Created Infisical keys with CHANGE_ME: " + ", ".join(missing),
