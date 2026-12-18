@@ -5,6 +5,7 @@ services:
     restart: unless-stopped
     networks:
       - sd5th-me
+      - backups-private
     ports:
       - "80:80"
       - "443:443"
@@ -21,5 +22,5 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ../../modules:/srv/modules:ro
-      - ../../data/gateway/data:/data
-      - ../../data/gateway/config:/config
+      - ${DATA_DIR:?DATA_DIR is required}/gateway/data:/data
+      - ${DATA_DIR:?DATA_DIR is required}/gateway/config:/config

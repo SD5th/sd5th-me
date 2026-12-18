@@ -1,0 +1,25 @@
+services:
+  backups:
+    build: .
+    container_name: backups
+    restart: unless-stopped
+    networks:
+      - backups-private
+      - backups-egress
+    environment:
+      BACKUPS_S3_ENDPOINT: ${BACKUPS_S3_ENDPOINT:?BACKUPS_S3_ENDPOINT is required}
+      BACKUPS_S3_BUCKET: ${BACKUPS_S3_BUCKET:?BACKUPS_S3_BUCKET is required}
+      BACKUPS_S3_PREFIX: ${BACKUPS_S3_PREFIX}
+      AWS_DEFAULT_REGION: ${BACKUPS_S3_REGION:?BACKUPS_S3_REGION is required}
+      AWS_ACCESS_KEY_ID: ${BACKUPS_S3_ACCESS_KEY:?BACKUPS_S3_ACCESS_KEY is required}
+      AWS_SECRET_ACCESS_KEY: ${BACKUPS_S3_SECRET_KEY:?BACKUPS_S3_SECRET_KEY is required}
+      RESTIC_PASSWORD: ${BACKUPS_RESTIC_PASSWORD:?BACKUPS_RESTIC_PASSWORD is required}
+    volumes:
+      - ${DATA_DIR:?DATA_DIR is required}:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+      - backups-state:/state
+      - backups-work:/work
+
+volumes:
+  backups-state:
+  backups-work:

@@ -1,0 +1,30 @@
+---
+- name: Restore one module from a backup
+  hosts: all
+  tasks:
+    - name: Validate restore parameters
+      ansible.builtin.assert:
+        that:
+          - backup_module is defined
+          - backup_module | default('') is match('^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$')
+          - backup_snapshot is defined
+          - backup_snapshot | default('') is match('^[0-9a-f]{8,64}$')
+          - confirm_restore | default('') == 'YES'
+        fail_msg: "Укажите MODULE, SNAPSHOT и CONFIRM=YES."
+
+    - name: Restore the selected module
+      ansible.builtin.command:
+        argv:
+          - docker
+          - compose
+          - exec
+          - -T
+          - backups
+          - python3
+          - /app/app.py
+          - restore
+          - "{{ backup_module }}"
+          - "{{ backup_snapshot }}"
+          - --confirm
+        chdir: "{{ app_core_dir }}"
+      changed_when: true

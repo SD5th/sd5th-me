@@ -3,7 +3,7 @@ export ANSIBLE_CONFIG := $(root)/ansible.cfg
 
 BRANCH ?= main
 
-.PHONY: help init sync-env create-worker bootstrap deploy-up deploy-build deploy-down deploy-sh
+.PHONY: help init sync-env create-worker bootstrap deploy-up deploy-build deploy-down deploy-sh backup-restore
 
 help:
 	@echo "make init                  привязать каталог к проекту Infisical (один раз)"
@@ -14,6 +14,7 @@ help:
 	@echo "make deploy-build [BRANCH=dev] собрать образы стека без запуска (make build в core, создаёт core/.env при отсутствии)"
 	@echo "make deploy-down           остановить стек (make down)"
 	@echo "make deploy-sh CMD=\"...\"   выполнить команду в core/ на VPS с переменными из deploy/.env"
+	@echo "make backup-restore MODULE=... SNAPSHOT=... CONFIRM=YES восстановить модуль"
 
 init:
 	cd $(root) && infisical init
@@ -39,3 +40,6 @@ deploy-down:
 # CMD передаётся в ansible как extra-var cmd; кавычки внутри CMD не поддерживаются
 deploy-sh:
 	cd $(root) && ./run.sh deploy-sh -e "cmd=$(CMD)"
+
+backup-restore:
+	cd $(root) && ./run.sh backup-restore -e "backup_module=$(MODULE)" -e "backup_snapshot=$(SNAPSHOT)" -e "confirm_restore=$(CONFIRM)"

@@ -1,0 +1,5 @@
+@backups host backups.sd5th.me
+handle @backups {
+	import protected
+	reverse_proxy backups:8080
+}

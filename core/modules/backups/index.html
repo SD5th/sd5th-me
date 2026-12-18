@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Резервные копии</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; max-width: 1000px; margin: auto; padding: 1.5rem; color: #20232a; background: #f5f6f8; }
+    section { background: white; padding: 1rem 1.25rem; margin: 1rem 0; border-radius: .5rem; }
+    h1, h2 { margin-top: 0; }
+    label { display: inline-block; margin: .4rem .8rem .4rem 0; }
+    input, button { font: inherit; padding: .35rem; }
+    button { cursor: pointer; margin: .2rem; }
+    table { border-collapse: collapse; width: 100%; }
+    td, th { text-align: left; padding: .5rem; border-bottom: 1px solid #ddd; overflow-wrap: anywhere; }
+    .error { color: #a00000; white-space: pre-wrap; }
+    #contents { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 25rem; overflow: auto; }
+    @media (max-width: 600px) { body { padding: .5rem; } td, th { padding: .25rem; } }
+  </style>
+</head>
+<body>
+  <h1>Резервные копии</h1>
+  <p>Восстановление выполняется через Ansible. На время локального копирования контейнеры модуля останавливаются.</p>
+  <p id="status" role="status"></p>
+  <p id="error" class="error" role="alert"></p>
+  <section>
+    <h2>Расписание и хранение</h2>
+    <form id="settings">
+      <label><input id="enabled" type="checkbox"> Автоматический бэкап</label>
+      <label>Время <input id="time" type="time" required></label>
+      <label>Часовой пояс <input id="timezone" required></label>
+      <label>Хранить последних снимков на модуль <input id="keep" type="number" min="1" max="10000" required></label>
+      <button>Сохранить</button>
+    </form>
+  </section>
+  <section>
+    <h2>Модули</h2>
+    <div id="modules"></div>
+  </section>
+  <section>
+    <h2>Снимки</h2>
+    <button id="refresh" type="button">Обновить список</button>
+    <table>
+      <thead><tr><th>Модуль</th><th>Дата</th><th>ID</th><th>Действия</th></tr></thead>
+      <tbody id="snapshots"></tbody>
+    </table>
+    <h3 id="contents-title"></h3>
+    <pre id="contents"></pre>
+  </section>
+  <script>
+    const $ = id => document.getElementById(id);
+    let settingsLoaded = false;
+    let wasRunning = false;
+    async function request(url, data) {
+      const options = data === undefined ? {} : {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
+      };
+      const response = await fetch(url, options);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+      return result;
+    }
+    function showError(error) { $('error').textContent = error.message; }
+    function button(label, action) {
+      const result = document.createElement('button');
+      result.type = 'button';
+      result.textContent = label;
+      result.onclick = async () => {
+        try { $('error').textContent = ''; await action(); await refreshState(); }
+        catch (error) { showError(error); }
+      };
+      return result;
+    }
+    async function refreshState() {
+      const state = await request('/api/state');
+      $('status').textContent = state.task.message;
+      if (!settingsLoaded) {
+        $('enabled').checked = state.settings.enabled;
+        $('time').value = state.settings.time;
+        $('timezone').value = state.settings.timezone;
+        $('keep').value = state.settings.keep;
+        settingsLoaded = true;
+      }
+      const container = $('modules');
+      container.replaceChildren();
+      if (!state.modules.length) container.textContent = 'Папки модулей не найдены';
+      for (const name of state.modules) {
+        const row = document.createElement('div');
+        row.append(document.createTextNode(name + ' '));
+        const control = button('Создать бэкап', () => request('/api/backup', {module: name}));
+        control.disabled = state.task.running;
+        row.append(control);
+        container.append(row);
+      }
+      if (wasRunning && !state.task.running) await refreshSnapshots();
+      wasRunning = state.task.running;
+    }
+    async function refreshSnapshots() {
+      const result = await request('/api/snapshots');
+      const table = $('snapshots');
+      table.replaceChildren();
+      for (const item of result.snapshots) {
+        const row = document.createElement('tr');
+        for (const value of [item.module, new Date(item.time).toLocaleString(), item.id.slice(0, 12)]) {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          row.append(cell);
+        }
+        const actions = document.createElement('td');
+        actions.append(button('Содержимое', async () => {
+          const files = await request(`/api/contents?module=${encodeURIComponent(item.module)}&snapshot=${item.id}`);
+          $('contents-title').textContent = `${item.module}: ${item.id}`;
+          $('contents').textContent = files.paths.join('\n');
+        }));
+        actions.append(button('Удалить', async () => {
+          if (confirm(`Удалить снимок ${item.id.slice(0, 12)} модуля ${item.module}?`))
+            await request('/api/delete', {module: item.module, snapshot: item.id});
+        }));
+        row.append(actions);
+        table.append(row);
+      }
+    }
+    $('settings').onsubmit = async event => {
+      event.preventDefault();
+      try {
+        $('error').textContent = '';
+        await request('/api/settings', {
+          enabled: $('enabled').checked, time: $('time').value,
+          timezone: $('timezone').value, keep: Number($('keep').value)
+        });
+        $('status').textContent = 'Настройки сохранены';
+      } catch (error) { showError(error); }
+    };
+    $('refresh').onclick = () => refreshSnapshots().catch(showError);
+    refreshState().then(refreshSnapshots).catch(showError);
+    setInterval(() => refreshState().catch(showError), 10000);
+  </script>
+</body>
+</html>

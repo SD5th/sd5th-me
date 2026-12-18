@@ -5,8 +5,12 @@ include:
   - modules/maddy/compose.yaml
   - modules/snappymail/compose.yaml
   - modules/stub/compose.yaml
+  - modules/backups/compose.yaml
 
 networks:
   sd5th-me:
     name: sd5th-me
     driver: bridge
+  backups-private:
+    internal: true
+  backups-egress:
